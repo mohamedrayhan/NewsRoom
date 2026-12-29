@@ -1,0 +1,26 @@
+{
+  "tracks": [
+    {
+      "id": "inspired",
+      "title": "Inspired",
+      "artist": "Kevin MacLeod",
+      "category": "normal",
+      "url": "/audio/normal/inspired.mp3"
+    },
+    {
+      "id": "news-theme",
+      "title": "News Theme",
+      "artist": "Kevin MacLeod",
+      "category": "normal",
+      "url": "/audio/normal/news-theme.mp3"
+    },
+    {
+      "id": "digital-lemonade",
+      "title": "Digital Lemonade",
+      "artist": "Kevin MacLeod",
+      "category": "technology",
+      "url": "/audio/technology/digital-lemonade.mp3"
+    }
+  ],
+  "breakingSting": "/audio/breaking/news-sting.mp3"
+}

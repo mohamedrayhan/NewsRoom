@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: #080b12;
+  color: #f5f7fa;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Seamless horizontal ticker animations */
+@keyframes marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-marquee-left {
+  display: flex;
+  width: max-content;
+  animation: marquee-left var(--marquee-duration, 45s) linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: marquee-right var(--marquee-duration, 55s) linear infinite;
+  will-change: transform;
+}
+
+.marquee-paused,
+.marquee-container:hover .animate-marquee-left,
+.marquee-container:hover .animate-marquee-right {
+  animation-play-state: paused !important;
+}
+
+/* Subtle broadcast scanline & grid texture */
+.broadcast-grid-bg {
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(22, 139, 255, 0.08), transparent 42%),
+    radial-gradient(circle at 82% 78%, rgba(227, 41, 54, 0.06), transparent 42%),
+    linear-gradient(rgba(38, 50, 68, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(38, 50, 68, 0.16) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation: none !important;
+  }
+}
