@@ -23,7 +23,7 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173"
 
-    rss_poll_interval_seconds: int = 180
+    rss_poll_interval_seconds: int = 60
     gnews_poll_interval_seconds: int = 600
     newsapi_poll_interval_seconds: int = 900
     guardian_poll_interval_seconds: int = 600

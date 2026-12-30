@@ -1,4 +1,5 @@
-import { AlertTriangle, Clock, ExternalLink, Globe } from 'lucide-react'
+import { useState } from 'react'
+import { AlertTriangle, Clock, ExternalLink, Globe, Minimize2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Article } from '../../types'
 import { NewsImage } from '../NewsImage'
@@ -90,7 +91,6 @@ export function BreakingNewsLayout({
   featured: Article[]
   activeIndex: number
 }) {
-  // Always rotate across breaking stories first, followed by top developing stories
   const breakingIds = new Set(breaking.map((b) => b.id))
   const pool = [...breaking, ...featured.filter((f) => !breakingIds.has(f.id))]
   const lead = pool.length > 0 ? pool[activeIndex % pool.length] : null
@@ -164,7 +164,6 @@ export function BreakingNewsLayout({
         </AnimatePresence>
       </div>
 
-      {/* Live rotation progress dots */}
       <div className="relative z-10 flex items-center gap-1.5 px-6 pb-3 sm:px-10">
         {pool.slice(0, 10).map((item, idx) => (
           <div
@@ -387,6 +386,141 @@ export function WorldMonitor({
           </div>
         </div>
       </div>
+    </main>
+  )
+}
+
+/* TEMPLATE 7 — BIG SCREEN (2×2 full-screen live wall: TN, India, World & Tech/Other) */
+export function BigScreenQuad({
+  streams,
+  activeIndex,
+}: {
+  streams: { tamil_nadu: Article[]; india: Article[]; world: Article[]; biz_tech: Article[] }
+  activeIndex: number
+}) {
+  const [focusedLabel, setFocusedLabel] = useState<string | null>(null)
+
+  const quadrants = [
+    { label: 'TAMIL NADU NEWS', badge: 'bg-broadcast-blue text-white', items: streams.tamil_nadu, offset: 0 },
+    { label: 'INDIA NEWS', badge: 'bg-broadcast-green text-black', items: streams.india, offset: 1 },
+    { label: 'WORLD NEWS', badge: 'bg-amber-500 text-black', items: streams.world, offset: 2 },
+    { label: 'TECHNOLOGY & OTHER NEWS', badge: 'bg-purple-500 text-white', items: streams.biz_tech, offset: 3 },
+  ]
+
+  const visibleQuadrants = focusedLabel
+    ? quadrants.filter((q) => q.label === focusedLabel)
+    : quadrants
+
+  return (
+    <main
+      className={`grid flex-1 gap-px bg-broadcast-divider ${
+        focusedLabel ? 'grid-cols-1 grid-rows-1' : 'grid-cols-1 md:grid-cols-2 md:grid-rows-2'
+      }`}
+    >
+      {visibleQuadrants.map((q) => {
+        const item = q.items.length > 0 ? q.items[(activeIndex + q.offset) % q.items.length] : null
+        const isFocused = Boolean(focusedLabel)
+        return (
+          <section
+            key={q.label}
+            onClick={() => {
+              if (!isFocused) setFocusedLabel(q.label)
+            }}
+            className={`group relative flex flex-col justify-end overflow-hidden bg-broadcast-bg ${
+              isFocused ? 'min-h-[420px]' : 'min-h-[240px] cursor-pointer'
+            }`}
+          >
+            {item ? (
+              <div className="flex h-full w-full flex-col justify-end">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0.3, scale: 1.03 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.6 }}
+                    className="absolute inset-0"
+                  >
+                    <NewsImage article={item} priority />
+                  </motion.div>
+                </AnimatePresence>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/15" />
+
+                <div className="relative z-10 flex items-center justify-between px-4 pt-3 sm:px-6 sm:pt-4">
+                  <span className={`rounded px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em] shadow ${q.badge}`}>
+                    {q.label}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="tabular-nums rounded bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white/80">
+                      {((activeIndex + q.offset) % q.items.length) + 1} / {q.items.length}
+                    </span>
+                    {isFocused && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setFocusedLabel(null)
+                        }}
+                        className="inline-flex items-center gap-1 rounded bg-black/75 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white ring-1 ring-white/25 transition hover:bg-broadcast-blue"
+                      >
+                        <Minimize2 className="h-3 w-3" /> Back to 4-Topic Wall
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className={`relative z-10 mt-auto ${isFocused ? 'max-w-5xl p-6 sm:p-10' : 'p-4 sm:p-5'}`}>
+                  <h2
+                    className={`font-display font-bold leading-snug text-white drop-shadow ${
+                      isFocused
+                        ? 'text-2xl sm:text-4xl xl:text-5xl'
+                        : 'line-clamp-2 text-lg sm:text-xl xl:text-2xl group-hover:text-broadcast-blue'
+                    }`}
+                  >
+                    {item.title}
+                  </h2>
+                  {isFocused && item.description && (
+                    <p className="mt-3 line-clamp-3 max-w-3xl text-sm text-white/80 sm:text-base">
+                      {item.description}
+                    </p>
+                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-white/80 sm:text-sm">
+                    <span className="font-semibold">{item.source}</span>
+                    <span className="tabular-nums">{fmtTime(item.published_at)} IST</span>
+                    <a
+                      href={item.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 font-semibold text-broadcast-blue hover:underline"
+                    >
+                      Original report <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center p-6 text-center text-broadcast-muted">
+                <span className={`mb-2 rounded px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em] ${q.badge}`}>
+                  {q.label}
+                </span>
+                <span className="text-xs">Awaiting live updates...</span>
+                {isFocused && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setFocusedLabel(null)
+                    }}
+                    className="mt-3 inline-flex items-center gap-1 rounded bg-broadcast-panel px-3 py-1 text-xs font-semibold text-white hover:bg-broadcast-blue"
+                  >
+                    <Minimize2 className="h-3 w-3" /> Back to 4-Topic Wall
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+        )
+      })}
     </main>
   )
 }

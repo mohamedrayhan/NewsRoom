@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { MusicMode, useBroadcastAudio } from './audio/useBroadcastAudio'
 import { useNarration } from './audio/useNarration'
 import { BottomInfoBar } from './components/BottomInfoBar'
@@ -12,6 +12,7 @@ import { NarrationPanel } from './components/NarrationPanel'
 import { BroadcastViewId, BROADCAST_VIEWS, ViewSelector } from './components/ViewSelector'
 import { VisualNewsStrip } from './components/VisualNewsStrip'
 import {
+  BigScreenQuad,
   BreakingNewsLayout,
   InformationWall,
   MinimalCinema,
@@ -157,47 +158,47 @@ export default function App() {
 
       {activeView !== 'cinema' && <BreakingBanner items={breaking} paused={paused} />}
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeView}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.3 }}
-          className="flex flex-1 flex-col"
-        >
-          {activeView === 'classic' && (
-            <>
-              <main className="flex flex-1 flex-col lg:flex-row">
-                <MainHeadlineStage
-                  articles={featured}
-                  activeIndex={activeIndex}
-                  onSelectIndex={setActiveIndex}
-                  connection={connection}
-                />
-                <LiveStreamsPanel streams={streams} paused={paused} />
-              </main>
-              <VisualNewsStrip items={ticker.slice(0, 14)} paused={paused} />
-            </>
-          )}
+      <motion.div
+        key={activeView}
+        initial={{ opacity: 0.4 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.25 }}
+        className="flex flex-1 flex-col"
+      >
+        {activeView === 'classic' && (
+          <>
+            <main className="flex flex-1 flex-col lg:flex-row">
+              <MainHeadlineStage
+                articles={featured}
+                activeIndex={activeIndex}
+                onSelectIndex={setActiveIndex}
+                connection={connection}
+              />
+              <LiveStreamsPanel streams={streams} paused={paused} />
+            </main>
+            <VisualNewsStrip items={ticker.slice(0, 14)} paused={paused} />
+          </>
+        )}
 
-          {activeView === 'grid' && (
-            <NewsGrid items={featured.length >= 6 ? featured : ticker} activeIndex={activeIndex} />
-          )}
-          {activeView === 'breaking' && (
-            <BreakingNewsLayout breaking={breaking} featured={featured} activeIndex={activeIndex} />
-          )}
-          {activeView === 'info_wall' && (
-            <InformationWall streams={streams} activeIndex={activeIndex} />
-          )}
-          {activeView === 'cinema' && (
-            <MinimalCinema articles={featured} activeIndex={activeIndex} />
-          )}
-          {activeView === 'world' && (
-            <WorldMonitor streams={streams} activeIndex={activeIndex} />
-          )}
-        </motion.div>
-      </AnimatePresence>
+        {activeView === 'grid' && (
+          <NewsGrid items={featured.length >= 6 ? featured : ticker} activeIndex={activeIndex} />
+        )}
+        {activeView === 'breaking' && (
+          <BreakingNewsLayout breaking={breaking} featured={featured} activeIndex={activeIndex} />
+        )}
+        {activeView === 'info_wall' && (
+          <InformationWall streams={streams} activeIndex={activeIndex} />
+        )}
+        {activeView === 'cinema' && (
+          <MinimalCinema articles={featured} activeIndex={activeIndex} />
+        )}
+        {activeView === 'world' && (
+          <WorldMonitor streams={streams} activeIndex={activeIndex} />
+        )}
+        {activeView === 'bigscreen' && (
+          <BigScreenQuad streams={streams} activeIndex={activeIndex} />
+        )}
+      </motion.div>
 
       <BottomTicker items={ticker} paused={paused} />
       <BottomInfoBar

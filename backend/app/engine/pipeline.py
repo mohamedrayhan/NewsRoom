@@ -100,11 +100,7 @@ def _article_to_schema(
     display_title = a.title
     orig_title = a.title
     trans_title = None
-    trans_status = "original"
-
-    if display_lang == "ta" and a.language == "en":
-        trans_title, trans_status = translate_en_to_ta_cached(a.title)
-        display_title = trans_title
+    trans_status = "native_tamil" if a.language == "ta" else "original"
 
     return NormalizedArticle(
         id=a.id,
@@ -334,10 +330,9 @@ async def run_provider_ingestion(provider: BaseProvider) -> int:
 def build_broadcast_snapshot(db: Session, language: str = "all") -> BroadcastSnapshot:
     now = datetime.now(timezone.utc)
     base_q = db.query(Article)
-    # In Tamil mode, KEEP English articles for India, World, Biz/Tech, and TN regional coverage
-    # and translate their headlines into Tamil (never drop India Live / World Live to 0 LIVE!).
-    if language == "en":
-        base_q = base_q.filter(Article.language == "en")
+    # Use native Tamil RSS sources directly in Tamil mode (no runtime translation)
+    if language in ("en", "ta"):
+        base_q = base_q.filter(Article.language == language)
 
     # Breaking news (strictly recent & flagged)
     breaking_rows = (
@@ -372,25 +367,25 @@ def build_broadcast_snapshot(db: Session, language: str = "all") -> BroadcastSna
 
     tn_rows = (
         base_q.filter(Article.region == "tamil_nadu")
-        .order_by(desc(Article.priority_score), desc(Article.published_at))
+        .order_by(desc(Article.published_at), desc(Article.priority_score))
         .limit(60)
         .all()
     )
     india_rows = (
         base_q.filter(Article.region == "india")
-        .order_by(desc(Article.priority_score), desc(Article.published_at))
+        .order_by(desc(Article.published_at), desc(Article.priority_score))
         .limit(40)
         .all()
     )
     world_rows = (
         base_q.filter(Article.region == "international")
-        .order_by(desc(Article.priority_score), desc(Article.published_at))
+        .order_by(desc(Article.published_at), desc(Article.priority_score))
         .limit(40)
         .all()
     )
     biz_tech_rows = (
         base_q.filter(Article.category.in_(["business", "technology", "science"]))
-        .order_by(desc(Article.priority_score), desc(Article.published_at))
+        .order_by(desc(Article.published_at), desc(Article.priority_score))
         .limit(40)
         .all()
     )
@@ -400,23 +395,19 @@ def build_broadcast_snapshot(db: Session, language: str = "all") -> BroadcastSna
     world = unique_by_cluster(world_rows, 15)
     biz_tech = unique_by_cluster(biz_tech_rows, 15)
 
-    # Featured centerpiece rotation: ~70% TN / ~20% India / ~10% World
-    # Prefer stories with verified editorial photographs so the main stage is visually rich
+    # Featured centerpiece rotation: latest news first, older news later
     featured_pool = tn[:10] + india[:4] + world[:3]
-    featured_with_img = [x for x in featured_pool if x.image_url]
-    featured_without_img = [x for x in featured_pool if not x.image_url]
-    featured_with_img.sort(key=lambda x: x.priority_score, reverse=True)
-    featured_without_img.sort(key=lambda x: x.priority_score, reverse=True)
-    featured: List[NormalizedArticle] = (featured_with_img + featured_without_img)[:12]
+    featured_pool.sort(key=lambda x: x.published_at, reverse=True)
+    featured: List[NormalizedArticle] = featured_pool[:12]
 
-    # Ticker: unique mix across all regions, prioritizing imaged stories first for the Visual Wall
+    # Ticker: unique mix across all regions, strictly latest first
     ticker_ids = set()
     ticker: List[NormalizedArticle] = []
     for item in (tn[:16] + india[:8] + world[:6] + biz_tech[:6]):
         if item.id not in ticker_ids:
             ticker_ids.add(item.id)
             ticker.append(item)
-    ticker.sort(key=lambda x: (1 if x.image_url else 0, x.priority_score), reverse=True)
+    ticker.sort(key=lambda x: x.published_at, reverse=True)
 
     # Provider health
     providers = [

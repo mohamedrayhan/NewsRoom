@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, LayoutGrid, X } from 'lucide-react'
 
-export type BroadcastViewId = 'classic' | 'grid' | 'breaking' | 'info_wall' | 'cinema' | 'world'
+export type BroadcastViewId = 'classic' | 'grid' | 'breaking' | 'info_wall' | 'cinema' | 'world' | 'bigscreen'
 
 interface ViewMeta {
   id: BroadcastViewId
@@ -18,6 +18,7 @@ export const BROADCAST_VIEWS: ViewMeta[] = [
   { id: 'info_wall', key: '4', name: 'Information Wall', desc: 'Dense 4-column control-room live stream matrix', preview: 'grid-cols-4' },
   { id: 'cinema', key: '5', name: 'Minimal Cinema', desc: 'Full-bleed cinematic photography with clean typography', preview: 'grid-cols-1' },
   { id: 'world', key: '6', name: 'World Monitor', desc: 'International-first layout with India & TN streams', preview: 'grid-cols-[2fr_1fr]' },
+  { id: 'bigscreen', key: '7', name: 'Big Screen (4 Topics)', desc: '2×2 full-screen live wall: TN, India, World & Tech', preview: 'grid-cols-2 grid-rows-2' },
 ]
 
 interface ViewSelectorProps {
@@ -108,6 +109,10 @@ export function ViewSelector({ open, activeView, onSelect, onClose }: ViewSelect
                           </div>
                         </>
                       )}
+                      {view.id === 'bigscreen' &&
+                        Array.from({ length: 4 }).map((_, i) => (
+                          <div key={i} className="rounded-sm bg-broadcast-blue/35" />
+                        ))}
                     </div>
 
                     <div className="flex items-center justify-between gap-2">

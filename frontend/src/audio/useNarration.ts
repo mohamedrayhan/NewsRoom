@@ -230,26 +230,40 @@ export function useNarration({
     if (!speakingRef.current) speakNext()
   }, [supported, enabled, featured, language, speakNext])
 
+  const stopAudioElement = useCallback(() => {
+    const el = ttsAudioRef.current
+    if (el) {
+      el.onended = null
+      el.onerror = null
+      el.pause()
+      el.currentTime = 0
+      el.removeAttribute('src')
+      el.load()
+    }
+  }, [])
+
   const stop = useCallback(() => {
-    if (!supported) return
     queueRef.current = []
-    window.speechSynthesis.cancel()
+    stopAudioElement()
+    if (supported) {
+      window.speechSynthesis.cancel()
+    }
     speakingRef.current = false
     setIsSpeaking(false)
     setCurrentHeadline(null)
     onDuckChange(false)
-  }, [supported, onDuckChange])
+  }, [supported, onDuckChange, stopAudioElement])
 
   const testVoice = useCallback(() => {
-    if (!supported) return
     const useTamil = language === 'ta'
     const text = useTamil
       ? 'வணக்கம். NEWSROOM 24/7 குரல் சோதனை வெற்றிகரமாக செயல்படுகிறது.'
       : 'Welcome to NEWSROOM 24/7. Voice narration test is active.'
-    window.speechSynthesis.cancel()
+    stopAudioElement()
+    if (supported) window.speechSynthesis.cancel()
     queueRef.current = [{ text, lang: useTamil ? 'ta' : 'en' }]
     speakNext()
-  }, [supported, language, speakNext])
+  }, [supported, language, speakNext, stopAudioElement])
 
   // Immediate Breaking News announcement (highest priority)
   useEffect(() => {
@@ -286,9 +300,10 @@ export function useNarration({
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      stopAudioElement()
       if (supported) window.speechSynthesis.cancel()
     }
-  }, [supported])
+  }, [supported, stopAudioElement])
 
   return {
     supported,

@@ -48,6 +48,24 @@ RSS_FEEDS = [
         "language": "ta",
     },
     {
+        "name": "Google News Tamil India",
+        "url": "https://news.google.com/rss/headlines/section/topic/NATION?hl=ta&gl=IN&ceid=IN:ta",
+        "region": "india",
+        "language": "ta",
+    },
+    {
+        "name": "Google News Tamil World",
+        "url": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=ta&gl=IN&ceid=IN:ta",
+        "region": "international",
+        "language": "ta",
+    },
+    {
+        "name": "Google News Tamil Tech",
+        "url": "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=ta&gl=IN&ceid=IN:ta",
+        "region": "india",
+        "language": "ta",
+    },
+    {
         "name": "The Hindu",
         "url": "https://www.thehindu.com/feeder/default.rss",
         "region": "india",
@@ -79,23 +97,54 @@ OG_IMAGE_REV_RE = re.compile(
 )
 
 
+_DECODED_URL_CACHE: dict[str, Optional[str]] = {}
+
+try:
+    from googlenewsdecoder import gnewsdecoder as _gnewsdecoder  # type: ignore
+except Exception:
+    _gnewsdecoder = None
+
+
+def _resolve_gnews_url(url: str) -> Optional[str]:
+    if "news.google.com" not in url:
+        return url
+    if url in _DECODED_URL_CACHE:
+        return _DECODED_URL_CACHE[url]
+    if _gnewsdecoder is None:
+        return None
+    try:
+        res = _gnewsdecoder(url, interval=0.2)
+        decoded = (
+            res.get("decoded_url")
+            if isinstance(res, dict) and (res.get("success") or res.get("status"))
+            else None
+        )
+        _DECODED_URL_CACHE[url] = decoded
+        return decoded
+    except Exception:
+        _DECODED_URL_CACHE[url] = None
+        return None
+
+
 async def _fetch_og_image(client: httpx.AsyncClient, url: str) -> Optional[str]:
-    # Skip Google News redirect wrappers that often return a generic Google logo
-    if "news.google.com" in url:
+    target_url = await asyncio.to_thread(_resolve_gnews_url, url)
+    if not target_url or "news.google.com" in target_url:
         return None
     try:
         resp = await client.get(
-            url,
-            timeout=5.0,
-            headers={"User-Agent": "Mozilla/5.0 (compatible; Newsroom247Bot/1.0)"},
+            target_url,
+            timeout=8.0,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            },
         )
         if resp.status_code != 200 or "text/html" not in resp.headers.get("content-type", "").lower():
             return None
-        head = resp.text[:40000]
-        m = OG_IMAGE_RE.search(head) or OG_IMAGE_REV_RE.search(head)
+        # Search full HTML (some Tamil sites like DinaMani & Thanthi TV are 500KB+ with large inline styles/scripts)
+        m = OG_IMAGE_RE.search(resp.text) or OG_IMAGE_REV_RE.search(resp.text)
         if m:
             img = html.unescape(m.group(1)).strip()
-            if not any(bad in img.lower() for bad in ("logo", "favicon", "default", "placeholder", "pixel", "1x1")):
+            if not any(bad in img.lower() for bad in ("favicon", "pixel", "1x1", "spacer", "blank.gif")):
                 return img
     except Exception:
         return None
@@ -207,7 +256,7 @@ class RSSProvider(BaseProvider):
                 pub_dt = _parse_pub_date(entry)
                 img_url = _extract_image_url(entry)
                 img_src = source if img_url else None
-                if not img_url and "news.google.com" not in link:
+                if not img_url:
                     img_url = await _fetch_og_image(client, link)
                     if img_url:
                         img_src = f"{source} (og:image)"
